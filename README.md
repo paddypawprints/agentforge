@@ -1,43 +1,52 @@
+![Agentforge banner](public/banner.jpeg)
+
 # Agentforge
 
-A live workshop for people who already use chatbots and want to see the software around the model. The page shows every message the harness sends and every tool result that comes back.
+Ever used a chatbot and wondered what is happening behind the scenes?
 
-Live sandbox: **https://paddypawprints.github.io/agentforge/**
+**Agentforge is a hands-on playground for learning how AI agents work.**
 
-Source: **https://github.com/paddypawprints/agentforge**
+The playground runs in your browser, and your session isn't saved. Watch the
+interactions between the agent and the large language model, from the prompts
+to the model's responses and tool calls. Change the prompts and agent settings,
+then see what happens. Connect to a model via an API (tested with the OpenAI
+API) or run a local model with Ollama. Model calls require the local dev server.
 
-The demonstration script is [demo.md](demo.md).
+**Check it out. Play around. Break things.**
 
----
+The starter agent is an HR chatbot and HR assistant, ready to answer benefits,
+salary, and retirement questions.
 
-## What the system is
+Learning on your own? Explore at your own pace. Teaching a class or running a
+workshop? Use and adapt the [demo walkthrough](demo.md) to guide your group.
 
-A model call is one HTTP request. The model returns text. It does not remember the last call, and it does not run tools.
-
-The harness is the application code that builds that request from the prompts on screen, calls the model, runs a tool when the model asks for one, and shows the exchange in the trace.
-
-Four ideas sit on top of that:
-
-**Model.** Text in, text out. Ollama is the local daemon. An OpenAI-format host is the other choice. Both go through the dev server.
-
-**Memory.** Stored turns. The harness sends them again on the next call when the prompt contains `{{memory}}`. Memory keeps the employee’s message and the reply they were shown. It does not keep tool results.
-
-**Grounding.** A document inserted by `{{grounding}}` while that switch is on. It starts as the 2026 benefits policy.
-
-**Tools.** The embedded tool `benefits_lookup` is a function in the page. Salary and retirement are MCP servers in the page. A public MCP server is an https URL, reached with Streamable HTTP while the dev server is running. The model asks for a tool by name. The harness runs it.
-
-Agent mode is a workflow, not one prompt:
-
-1. The agent answers directly, or chooses a workflow.
-2. The planner returns a list of tasks. Each task is an instruction and the tool names that step may use.
-3. The worker carries out one task. `{{#tools}}` on the worker prompt is the tools array for that call: names from `{{task}}`, schemas from `{{mcp}}` and `{{tool}}`.
-4. The summarizer writes the reply, or asks for another pass.
-
-The harness fills the tags in the prompt. It does not add messages of its own.
+**[Try the live sandbox](https://paddypawprints.github.io/agentforge/)** |
+**[Explore the walkthrough](demo.md)** |
+**[View the source](https://github.com/paddypawprints/agentforge)**
 
 ---
 
-## Run it
+## What you can explore
+
+What happens when an assistant needs more than a single answer? Agentforge lets
+you experiment with the pieces that make an agent useful:
+
+- **Models:** Connect to an API or try a local model with Ollama.
+- **Memory:** Give the assistant context from earlier messages in your session.
+- **Grounding:** Give it a document to refer to, starting with an HR benefits policy.
+- **Tools:** Let it look up benefits, salary, or retirement information, or connect
+  to a public Model Context Protocol (MCP) server.
+- **Prompts:** Change the instructions for the chatbot and each part of the agent.
+
+Try **Chatbot** mode for a conversation, then switch to **Agent Loop** to see
+how an agent can plan tasks, work through them, and summarize the results.
+The session trace shows the exchanges along the way.
+
+---
+
+## Install and run
+
+For model calls and public MCP servers, run the app locally:
 
 ```bash
 git clone https://github.com/paddypawprints/agentforge.git
@@ -48,47 +57,64 @@ npm run dev
 
 Open `http://localhost:3000/agentforge/`.
 
-[Install Ollama](https://ollama.com/download) and leave it running, then pull the model on the card. The card starts from [`src/config.ts`](src/config.ts):
+### Choose a model
+
+**Local model:** [Install Ollama](https://ollama.com/download), leave it
+running, and pull the default model:
 
 ```bash
 ollama pull qwen3.5:9b
 ```
 
-Set reasoning effort to **none** for that model. Low, medium, and high turn thinking on, and the call can sit there.
+On the model card, select Ollama and set reasoning effort to **none** for this
+model. Low, medium, and high enable thinking, which can make a call take a long
+time.
 
-The model name, the Ollama URL, and the OpenAI base URL are editable on the model card. An OpenAI key is optional and is shown as a password. The key is a header. It is not copied into the trace.
+**API model:** Select OpenAI on the model card and enter your model name, base
+URL, and API key if your provider requires one. The OpenAI API has been tested.
+You can also edit the model name and Ollama URL when using a local model. The
+API key is masked and is not copied into the trace.
 
-GitHub Pages serves the static build only. That build has no dev server, so it cannot reach Ollama and it cannot proxy a public MCP URL. Salary and retirement still run in the page. Use `npm run dev` for the demonstration.
+The [live sandbox](https://paddypawprints.github.io/agentforge/) is a static
+preview: you can explore the interface and in-page salary and retirement tools,
+but model calls and public MCP servers require the local dev server. See the
+[demo walkthrough](demo.md) for a guided session.
 
 ---
 
-## The screen
+## Find your way around
 
-Two columns.
-
-**Concepts**, on the left:
+The **Concepts** column contains the controls you can experiment with:
 
 | Card | What it controls |
 |---|---|
-| Architecture | A diagram of the loop. No switch. |
-| Data | The benefits, salary, and retirement tables the tools read. |
+| Architecture | A diagram of how the agent works. |
+| Data | The sample benefits, salary, and retirement information. |
 | Model | Ollama or OpenAI, model name, base URL, temperature, and reasoning effort. |
 | Mode | None, Chatbot, or Agent Loop. |
-| Memory | Stored turns. On by default. |
+| Memory | Conversation history. On by default. |
 | Grounding | The policy document. Off by default. |
-| Embedded tool | `benefits_lookup`. Off by default. The sandbox runs it by hand. |
-| MCP | Salary and retirement in the page, plus any public server. Off by default. |
-| Templates | The tags a prompt can use. |
+| Embedded tool | Benefits lookup. Off by default; you can also try it manually. |
+| MCP | In-page salary and retirement tools, plus public servers. Off by default. |
+| Templates | Placeholders you can use in prompts. |
 
-**Session**, on the right: the composer, the inspector, and the hop list. **NEW SESSION** clears the trace and memory, then queries the selected MCP servers again. **EXPORT SESSION** copies the whole trace as JSON.
+The **Session** column is where you send messages and inspect the trace. Select
+a step to see the details of an exchange. **NEW SESSION** clears the trace and
+memory and reconnects to selected MCP servers. **EXPORT SESSION** copies the
+trace as JSON.
 
-A hop body is the whole payload. A model call is the JSON that was posted. A model reply is the choice object. An MCP hop is the JSON-RPC messages.
+## Customize prompts
 
----
+You can edit the instructions for the chatbot, agent, planner, worker, and
+summarizer. Placeholders let you include things like the current message,
+conversation history, and available tools. Open **Templates** in the app to
+explore them, or expand the reference below for more detail.
 
-## Prompts
+<details>
+<summary>Prompt placeholders and workflow details</summary>
 
-Chatbot, agent, planner, worker, and summarizer are editable JSON roles. A section such as `{{#mcp}}` … `{{/mcp}}` wraps a whole role. The role is omitted when that tag is empty.
+Prompts use editable JSON roles. A section such as `{{#mcp}}` … `{{/mcp}}`
+wraps a whole role; the role is omitted when that tag is empty.
 
 | Tag | Inserts |
 |---|---|
@@ -108,11 +134,24 @@ Chatbot, agent, planner, worker, and summarizer are editable JSON roles. A secti
 
 The helper is local. It does not change the catalog the server returned. `{{mcp}}` and `{{mcp-helper}}` share the server’s NAME, so a note under `retirement-buddy` lines up with the `retirement-buddy` entry in the catalog.
 
----
+In Agent Loop mode, the agent answers directly or chooses a workflow. The
+planner lists tasks and their permitted tools, the worker carries them out, and
+the summarizer writes a reply or asks for another pass. The app fills the
+placeholders in the prompts.
 
-## MCP and the tables
+</details>
 
-At session start, and when MCP is turned on or a server is added or removed, the harness sends `initialize`, then `tools/list`, to each selected server.
+## Sample data and tools
+
+Agentforge includes sample employee data and tools for exploring HR questions.
+The salary and retirement MCP servers run in the page. You can also add a
+public MCP server over Streamable HTTP when running the dev server.
+
+<details>
+<summary>Sample tools and MCP details</summary>
+
+At session start, and when MCP is turned on or a server is added or removed,
+the app sends `initialize`, then `tools/list`, to each selected server.
 
 | Server | Where it runs | Tools |
 |---|---|---|
@@ -126,9 +165,10 @@ The embedded tool reads a separate benefits table: health, dental, vision, retir
 
 Stdio is named and not used. The browser cannot start a process.
 
----
+</details>
 
-## Where the code lives
+<details>
+<summary>Where the code lives</summary>
 
 | File | What it holds |
 |---|---|
@@ -141,6 +181,8 @@ Stdio is named and not used. The browser cannot start a process.
 | [`src/services/hrServers.ts`](src/services/hrServers.ts) | The salary and retirement tables and tools. |
 | [`src/services/tools.ts`](src/services/tools.ts) | `benefits_lookup`. |
 
+</details>
+
 ---
 
 ## Deploy
@@ -152,5 +194,13 @@ That copy can show the in-page salary and retirement tools. Model calls and publ
 ---
 
 ## License
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). See [LICENSE](LICENSE).
 
-[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). See [LICENSE](LICENSE).
+## Contributing
+
+We welcome contributions and pull requests! See [CONTRIBUTING.md](CONTRIBUTING.md)
+and [DCO.md](DCO.md) before submitting changes.
+
+---
+
+<img src="public/rx-m-cnaitc-lockup.webp" alt="RX-M and Cloud Native AI Training Center" width="300">
